@@ -21,7 +21,7 @@ func main() {
 	})
 
 	srv := &http.Server{
-		Addr:              ":8001",
+		Addr:              ":8081",
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
