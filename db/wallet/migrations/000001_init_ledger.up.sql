@@ -44,4 +44,18 @@ CREATE INDEX entries_account_id_idx ON entries (account_id);
 
 -- a transaction must have entries, and its debits must equal its credits
 -- in every currency. Checked at COMMIT, once all the entries exist.
+CREATE FUNCTION check_transaction_balanced() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    tx_id uuid;
+BEGIN
+    IF TG_TABLE_NAME = 'transactions' THEN
+        tx_id := NEW.id;
+    ELSE
+        tx_id := NEW.transaction_id;
+    END IF;
 
+    IF NOT EXISTS (SELECT 1 FROM entries WHERE transaction_id = tx_id) THEN
+        RAISE EXCEPTION 'transaction % has no entries', tx_id
+            USING ERRCODE = 'check_violation';
+    END IF;
