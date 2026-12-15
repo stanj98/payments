@@ -59,3 +59,28 @@ BEGIN
         RAISE EXCEPTION 'transaction % has no entries', tx_id
             USING ERRCODE = 'check_violation';
     END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM entries
+        WHERE transaction_id = tx_id
+        GROUP BY currency
+        HAVING sum(CASE direction WHEN 'debit' THEN amount ELSE -amount END) <> 0
+    ) THEN
+        RAISE EXCEPTION 'transaction % is not balanced', tx_id
+            USING ERRCODE = 'check_violation';
+    END IF;
+
+    RETURN NULL;
+END;
+$$;
+
+CREATE CONSTRAINT TRIGGER transactions_balanced
+    AFTER INSERT ON transactions
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION check_transaction_balanced();
+
+CREATE CONSTRAINT TRIGGER entries_balanced
+    AFTER INSERT on entries
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION check_transaction_balanced();
