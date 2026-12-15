@@ -31,6 +31,17 @@ CREATE TABLE entries (
     transaction_id      uuid                NOT NULL REFERENCES transactions (id),
     account_id          uuid                NOT NULL,
     direction           entry_direction     NOT NULL,
-    amount              bigint              NOT NULL CHECK (amount > 0)
+    amount              bigint              NOT NULL CHECK (amount > 0),
+    currency            text                NOT NULL,
+    created_at          timestampz          NOT NULL DEFAULT now(),
+    -- an entry's currency must match its account's currency
+    FOREIGN KEY (account_id, currency) REFERENCES accounts (id, currency)
+);
 
-)
+-- Postgres does not index foreign keys for us.
+CREATE INDEX entries_transaction_id_idx ON entries (transaction_id);
+CREATE INDEX entries_account_id_idx ON entries (account_id);
+
+-- a transaction must have entries, and its debits must equal its credits
+-- in every currency. Checked at COMMIT, once all the entries exist.
+
