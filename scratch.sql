@@ -23,8 +23,16 @@ INSERT INTO entries (transaction_id, account_id, direction, amount, currency) VA
     (:'tx', :'bob', 'credit', 2000, 'USD');
 COMMIT;
 
-SELECT name, balance
-FROM account_balances
-WHERE account_id IN (:'bank', :'alice', :'bob')
-ORDER BY name;
+INSERT INTO transactions (description) VALUES ('nothing to see here');
+INSERT INTO entries (transaction_id, account_id, direction, amount, currency)
+VALUES (:'tx', :'alice', :'debit', -500, 'USD');
 
+INSERT INTO entries (transaction_id, account_id, direction, amount, currency)
+VALUES (:'tx', :'alice', :'debit', 500, 'EUR');
+
+INSERT INTO accounts (name, currency, normal_balance)
+VALUES ('carol', 'usd', 'credit')
+
+UPDATE entries SET amount = 500000 WHERE account_id = :'alice';
+
+DELETE FROM transactions WHERE id = :'tx'
