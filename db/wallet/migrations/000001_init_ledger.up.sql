@@ -5,24 +5,24 @@ CREATE TYPE entry_direction AS ENUM ('debit', 'credit');
 
 -- An account is anything that holds money: a user's wallet or a
 -- system account, like the bank account where deposits come from.
-CREATE TABLE accounts(
-    id                  uuid                PRIMARY KEY DEFAULT get_random_uuid(),
+CREATE TABLE accounts (
+    id                  uuid                PRIMARY KEY DEFAULT gen_random_uuid(),
     -- the user from the auth service; NULL for system accounts
-    owner_id            uuid
+    owner_id            uuid,
     name                text                NOT NULL CHECK (name <> ''),
     currency            text                NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
     normal_balance      entry_direction     NOT NULL,
-    created_at          timestampz          NOT NULL DEFAULT now(),
+    created_at          timestamptz         NOT NULL DEFAULT now(),
     UNIQUE (id, currency)
 );
 
 CREATE INDEX accounts_owner_id_idx ON accounts (owner_id);
 
 -- The journal: one row per movement of money.
-CREATE TABLE transactions(
-    id              uuid            PRIMARY KEY DEFAULT get_random_uuid(),
+CREATE TABLE transactions (
+    id              uuid            PRIMARY KEY DEFAULT gen_random_uuid(),
     description     text            NOT NULL,
-    created_at      timestampz      NOT NULL DEFAULT now(),
+    created_at      timestamptz     NOT NULL DEFAULT now()
 );
 
 -- One line of transaction: an amount debited or credited to an account
@@ -33,7 +33,7 @@ CREATE TABLE entries (
     direction           entry_direction     NOT NULL,
     amount              bigint              NOT NULL CHECK (amount > 0),
     currency            text                NOT NULL,
-    created_at          timestampz          NOT NULL DEFAULT now(),
+    created_at          timestamptz         NOT NULL DEFAULT now(),
     -- an entry's currency must match its account's currency
     FOREIGN KEY (account_id, currency) REFERENCES accounts (id, currency)
 );
@@ -81,12 +81,12 @@ CREATE CONSTRAINT TRIGGER transactions_balanced
     FOR EACH ROW EXECUTE FUNCTION check_transaction_balanced();
 
 CREATE CONSTRAINT TRIGGER entries_balanced
-    AFTER INSERT on entries
+    AFTER INSERT ON entries
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION check_transaction_balanced();
 
 -- The ledger is append-only; mistakes are fixed with a reversing transaction.
-CREATE FUNCTION forbib_ledger_changes() RETURNS trigger
+CREATE FUNCTION forbid_ledger_changes() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
     RAISE EXCEPTION '% is append-only, post a reversing transaction instead', TG_TABLE_NAME
