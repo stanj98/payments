@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 )
 
 // Env reads typed values from environment variables. It doesn't stop at the
@@ -69,4 +71,30 @@ func (e *Env) OneOf(key, def string, allowed ...string) string {
 		e.Invalid(key, fmt.Sprintf("%q is not one of %s", v, strings.Join(allowed, ", ")))
 	}
 	return v
+}
+
+// Parse returns the variable converted by parse, or def if it is unset.
+// A value that doesn't parse is recorded as a problem. It's a function not a
+// method, because Go methods can't have type parameters
+func Parse[T any](e *Env, key string, def T, parse func(string) (T, error)) T {
+	v, ok := e.get(key)
+	if !ok {
+		return def
+	}
+	x, err := parse(v)
+	if err != nil {
+		e.Invalid(key, fmt.Sprintf("invalid values %q", v))
+		return def
+	}
+	return x
+}
+
+// Int returns the variable as a whole number,or def if it is unset
+func (e *Env) Int(key string, def int) int {
+	return Parse(e, key, def, strconv.Atoi)
+}
+
+// Duration returns the variable as a duration such as 5s or 1m30s or def if it is unset
+func (e *Env) Duration(key string, def time.Duration) time.Duration {
+	return Parse(e, key, def, time.ParseDuration)
 }
