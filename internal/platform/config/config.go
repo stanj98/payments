@@ -1,7 +1,10 @@
 // Package config reads service configuration from environment variables.
 package config
 
-import "strings"
+import (
+	"errors"
+	"strings"
+)
 
 // Env reads typed values from environment variables. It doesn't stop at the
 // first problem: it collects them all, so a misconfigured service reports
@@ -23,4 +26,18 @@ func (e *Env) get(key string) (string, bool) {
 	v, _ := e.lookup(key)
 	v = strings.TrimSpace(v)
 	return v, v != ""
+}
+
+// Invalid records a problem with a variable
+func (e *Env) Invalid(key, problem string) {
+	e.problems = append(e.problems, key+": "+problem)
+}
+
+// Err returns nil if every variable was valid. Otherwise it returns a single
+// error that lists every problem, one per line
+func (e *Env) Err() error {
+	if len(e.problems) == 0 {
+		return nil
+	}
+	return errors.New("invalid configuration:\n " + strings.Join(e.problems, "\n "))
 }
