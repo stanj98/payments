@@ -3,6 +3,8 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -40,4 +42,31 @@ func (e *Env) Err() error {
 		return nil
 	}
 	return errors.New("invalid configuration:\n " + strings.Join(e.problems, "\n "))
+}
+
+// String returns the variable's value or def if it is unset
+func (e *Env) String(key, def string) string {
+	if v, ok := e.get(key); ok {
+		return v
+	}
+	return def
+}
+
+// Required returns the variable's value and records a problem if it is unset
+func (e *Env) Required(key string) string {
+	v, ok := e.get(key)
+	if !ok {
+		e.Invalid(key, "required but not set")
+	}
+	return v
+}
+
+// OneOf returns the variable's value or def it is unset and records a
+// problem if the value isnt one of allowed
+func (e *Env) OneOf(key, def string, allowed ...string) string {
+	v := e.String(key, def)
+	if !slices.Contains(allowed, v) {
+		e.Invalid(key, fmt.Sprintf("%q is not one of %s", v, strings.Join(allowed, ", ")))
+	}
+	return v
 }
