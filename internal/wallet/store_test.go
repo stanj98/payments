@@ -2,6 +2,7 @@ package wallet_test
 
 import (
 	"errors"
+	"os"
 	"testing"
 
 	"github.com/google/uuid"
@@ -15,7 +16,7 @@ import (
 
 func newStore(t *testing.T) *wallet.Store {
 	t.Helper()
-	dsn := os.GetEnv("WALLET_TEST_DATABASE_URL")
+	dsn := os.Getenv("WALLET_TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("WALLET_TEST_DATABASE_URL not set, skipping integration test")
 	}
@@ -113,7 +114,7 @@ func TestPostTransactionRejectsUnbalanced(t *testing.T) {
 	}
 }
 
-func TestAccountNotFound(t testing.T) {
+func TestAccountNotFound(t *testing.T) {
 	t.Parallel()
 	s := newStore(t)
 
