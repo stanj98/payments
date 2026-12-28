@@ -4,6 +4,8 @@ package apperr
 
 import (
 	"errors"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -29,8 +31,8 @@ func (v *ValidationError) Add(field, problem string) {
 	v.Fields[field] = problem
 }
 
-//Err returns v if any field is invalid, and nil otherwise. Always return 
-//Err(), never v itself: a nil *ValidationError inside an error isn't nil
+// Err returns v if any field is invalid, and nil otherwise. Always return
+// Err(), never v itself: a nil *ValidationError inside an error isn't nil
 func (v *ValidationError) Err() error {
 	if len(v.Fields) == 0 {
 		return nil
@@ -39,6 +41,6 @@ func (v *ValidationError) Err() error {
 }
 
 func (v *ValidationError) Error() string {
-	fields := slices.Sorted(map.Keys(v.Fields))
+	fields := slices.Sorted(maps.Keys(v.Fields))
 	return "invalid input: " + strings.Join(fields, ", ")
 }
