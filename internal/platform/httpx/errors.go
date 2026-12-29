@@ -1,7 +1,9 @@
 package httpx
 
 import (
+	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/stanj98/payments/internal/platform/apperr"
@@ -38,3 +40,29 @@ func classify(err error) (int, string) {
 		return http.StatusInternalServerError, "internal"
 	}
 }
+
+// Error sends err to the client as a JSON error response. Client errors show
+// the error's message, so wrap them with words a client can read. Anything
+// else is our fault; it gets logged and client sees a generic message
+func Error(w http.ResponseWriter, r *http.Request, err error) {
+	status, code := classify(err)
+	d := errorDetail{Code: code, Message: err.Error()}
+	if valErr, ok := errors.AsType[*apperr.ValidationError](err); ok {
+		d.Fields = valErr.Fields
+	}
+	if status >= 500 {
+		slog.ErrorContext(r.Context(), "request failed", "err", err)
+		d.Message = "internal server error"
+	}
+	writeError(w, r, status, d)
+}
+
+func writeError(w http.ResponseWriter, r *http.Request, status int, d errorDetail) {
+	d.RequestID = RequestIDFrom(r.Context())
+	// A struct of strings always encodes so there's no error to handle
+	body, _ := json.Marshal(errorBody{Error: d})
+	writeBody(w, status, body)
+}
+
+//Notfound answers requests that match no route with a JSON 404 instead of
+//net/http's plain-text one
