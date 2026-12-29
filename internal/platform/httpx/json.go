@@ -104,6 +104,7 @@ func Recover(logger *slog.Logger) Middleware {
 					Message: "internal server error",
 				})
 			}()
+			next.ServeHTTP(w, r)
 		})
 	}
 }
