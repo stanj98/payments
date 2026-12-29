@@ -3,6 +3,7 @@ package httpx
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -64,5 +65,8 @@ func writeError(w http.ResponseWriter, r *http.Request, status int, d errorDetai
 	writeBody(w, status, body)
 }
 
-//Notfound answers requests that match no route with a JSON 404 instead of
-//net/http's plain-text one
+// Notfound answers requests that match no route with a JSON 404 instead of
+// net/http's plain-text one
+func NotFound(w http.ResponseWriter, r *http.Request) {
+	Error(w, r, fmt.Errorf("route %w", apperr.ErrNotFound))
+}
